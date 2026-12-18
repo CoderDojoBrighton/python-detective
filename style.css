@@ -99,6 +99,8 @@ header {
 .tier.easy h2 { color: var(--green); }
 .tier.medium h2 { color: var(--amber); }
 .tier.hard h2 { color: var(--red); }
+.tier.special h2 { color: #ff6b6b; text-shadow: 0 0 12px rgba(255, 107, 107, .5); }
+.tier.special .case-card { border-color: #2fbf71; box-shadow: 0 0 18px rgba(255, 107, 107, .18); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
 
 .case-card {
