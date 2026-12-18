@@ -66,8 +66,14 @@ const caseById = id => CASES.find(x => x.id === id);
 
 // Each case can name the case that must be solved before it
 function isUnlocked(c) {
-    return progress.teacher || !c.requires || !!progress.solved[c.requires];
+    return isShown(c) && (progress.teacher || !c.requires || !!progress.solved[c.requires]);
 }
+
+// Seasonal cases (e.g. months: [12] for Christmas) are only on the board in those months.
+// Teacher mode shows them all year, so they can be tested.
+const inSeason = c => !c.months || c.months.includes(new Date().getMonth() + 1);
+const isShown = c => progress.teacher || inSeason(c);
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 // =====================================================================
 //  Helpers
@@ -767,14 +773,24 @@ function confetti() {
 // =====================================================================
 function renderBoard() {
     const xp = totalXp();
-    const solvedCount = CASES.filter(c => progress.solved[c.id]).length;
+    const shown = CASES.filter(isShown);
+    const solvedCount = shown.filter(c => progress.solved[c.id]).length;
     $('#hdr-xp').textContent = $('#board-xp').textContent = xp;
     $('#hdr-rank').textContent = $('#board-rank').textContent = rankFor(xp);
-    $('#board-solved').textContent = `${solvedCount}/${CASES.length}`;
+    $('#board-solved').textContent = `${solvedCount}/${shown.length}`;
     $('#teacher-toggle').textContent = progress.teacher ? '🔓 Teacher mode ON (all cases unlocked)' : 'Teacher mode: unlock all cases';
 
-    $('#tiers').innerHTML = Object.entries(DIFFICULTIES).map(([key, d]) => {
-        const cases = CASES.filter(c => c.difficulty === key);
+    // Seasonal specials go at the top, open to everyone
+    const specials = shown.filter(c => c.months);
+    const when = c => c.months.map(m => MONTHS[m - 1]).join(' and ');
+    const specialTier = specials.length ? `<section class="tier special">
+            <div class="tier-head"><h2>🎄 SPECIAL CASES</h2><p>Only here in ${when(specials[0])}! No need to unlock them${
+                specials.some(c => !inSeason(c)) ? ' (teacher mode is showing them out of season)' : ''}.</p></div>
+            <div class="cards">${specials.map(caseCard).join('')}</div>
+        </section>` : '';
+
+    $('#tiers').innerHTML = specialTier + Object.entries(DIFFICULTIES).map(([key, d]) => {
+        const cases = CASES.filter(c => c.difficulty === key && !c.months);
         if (!cases.length) return '';
         return `<section class="tier ${key}">
             <div class="tier-head"><h2>${d.label}</h2><p>${d.blurb}</p></div>
@@ -791,7 +807,7 @@ function caseCard(c) {
         : solved ? `<span>✔ Solved · ${solved.xp} XP${solved.stars ? ' ' + '⭐'.repeat(solved.stars) : ''}</span><span>Replay →</span>`
         : `<span>Start case →</span>`;
     return `<button class="case-card ${c.difficulty} ${solved ? 'solved' : ''} ${locked ? 'locked' : ''}" data-case="${c.id}" ${locked ? 'aria-disabled="true"' : ''}>
-        <div class="cc-top"><span class="badge ${c.difficulty}">CASE ${CASES.indexOf(c) + 1} · ${DIFFICULTIES[c.difficulty].label}</span><span class="cc-xp">${c.xp} XP</span></div>
+        <div class="cc-top"><span class="badge ${c.difficulty}">${c.months ? `${c.icon} SPECIAL` : `CASE ${CASES.indexOf(c) + 1}`} · ${DIFFICULTIES[c.difficulty].label}</span><span class="cc-xp">${c.xp} XP</span></div>
         ${solved ? '<span class="stamp">SOLVED</span>' : ''}
         <div class="cc-icon">${locked ? '🔒' : c.icon}</div>
         <h3>${escapeHtml(c.title)}</h3>
