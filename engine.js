@@ -539,13 +539,16 @@ function solve(bonusOk) {
     const finalM = S.c.missions.find(m => m.final);
     if (finalM) completeMission(finalM);
     const after = totalXp();
+    const gained = after - before;
     const rank = rankFor(after);
+    // Replaying a solved case only adds XP if this attempt beat the old score
+    const xpText = gained > 0 ? `+${gained} XP` : `${xp} XP`;
 
-    print(['', ...asciiBox(['C A S E   C L O S E D', `+${xp} XP`], 44), ''].join('\n'));
+    print(['', ...asciiBox(['C A S E   C L O S E D', xpText], 44), ''].join('\n'));
 
     const newlyUnlocked = CASES.filter(c => wasLocked.includes(c.id) && isUnlocked(c));
     const bonusTotal = S.c.evidence.filter(f => f.bonus).length;
-    $('#modal-xp').textContent = `+${xp} XP`;
+    $('#modal-xp').textContent = xpText;
     $('#modal-rank').innerHTML = `Your rank: <b style="color:var(--amber)">${rank}</b>` +
         (rankFor(before) !== rank ? ' <span style="color:var(--green)">⬆ PROMOTED!</span>' : '');
     $('#modal-stats').innerHTML =
@@ -555,7 +558,9 @@ function solve(bonusOk) {
     const next = newlyUnlocked[0];
     $('#modal-note').innerHTML = next
         ? `🔓 New case unlocked: <b>${escapeHtml(next.title)}</b>`
-        : 'Missed a bonus question? Answer it in the 🏆 Bonus tab to earn more XP.';
+        : gained > 0
+            ? 'Missed a bonus question? Answer it in the 🏆 Bonus tab to earn more XP.'
+            : `You've scored ${progress.solved[S.c.id].xp} XP on this case before, so your total stays the same. Use fewer hints or find more bonus evidence to beat it!`;
     $('#modal-board').textContent = next ? `Next case: ${next.title} →` : 'Back to the case board';
     $('#modal-board').href = next ? `#/case/${next.id}` : '#/';
     $('#modal').classList.add('show');
