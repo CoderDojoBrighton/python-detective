@@ -154,7 +154,7 @@ function newState(c) {
         c, runs: 0, running: false,
         done: new Set(), hintLevel: {}, hintsUsed: 0, lastLearned: null, solved: false,
         evOk: new Set(), evAns: {}, evTip: {}, evSkip: new Set(),
-        stuck: 0, errRepeat: 0, practice: null, celebrate: null, evWrong: null
+        stuck: 0, errRepeat: 0, practice: null, celebrate: null, evWrong: null, evDraft: {}
     };
 }
 
@@ -805,10 +805,11 @@ function submitAnswer(id, value) {
         res = 'ok';
         S.evOk.add(id);
         S.evAns[id] = typed;
+        delete S.evDraft[id];
         // A main answer shows a "Correct!" card first; its button moves on (and closes the case
         // once every main answer is in). Late bonus answers still add XP.
         if (S.solved) recordResult(bonusCount());
-        else if (!f.bonus) { S.celebrate = id; confetti(30); }
+        else if (!f.bonus) { S.celebrate = [...(S.celebrate || []), id]; confetti(30); }
     } else {
         S.evTip[id] = '💡 ' + (f.tips?.[v] || f.tip);
         S.evWrong = id;
@@ -892,13 +893,13 @@ function renderCasePanel(animateLearned) {
 
     const cur = currentMission();
     if (S.celebrate) {
-        const f = S.c.evidence.find(x => x.id === S.celebrate);
+        const fs = S.celebrate.map(id => S.c.evidence.find(x => x.id === id));
         const closing = !S.solved && S.c.evidence.every(x => x.bonus || S.evOk.has(x.id));
         $('#mission').innerHTML = `<div class="card mission celebrate">
             <div class="tick">✔</div>
             <h2>Correct! Well done, Detective!</h2>
-            <p>${cleanLabel(f)}</p>
-            <p class="answer">${escapeHtml(S.evAns[f.id])}</p>
+            ${fs.map(f => `<p>${cleanLabel(f)}</p>
+            <p class="answer">${escapeHtml(S.evAns[f.id])}</p>`).join('')}
             <p class="small">🗂 It's on your Evidence Board now.</p>
             <button class="primary" data-continue>${closing ? '🎉 Close the case!' : cur && pendingEvidence(cur).length ? 'Next question →' : 'Next objective →'}</button>
         </div>`;
@@ -913,7 +914,6 @@ function renderCasePanel(animateLearned) {
         const showTry = cur.tutorial || (!hard && lvl >= cur.hints.length);
         const hidden = cur.typeIt && !codeShown(cur);
         const fields = pendingEvidence(cur);
-        keepTyped($('#mission'), () => {
         if (fields.length) $('#mission').innerHTML = `<div class="card mission">
             <div class="eyebrow">OBJECTIVE ${i + 1} OF ${total}</div>
             <h2>${cur.title}</h2>
@@ -939,7 +939,6 @@ function renderCasePanel(animateLearned) {
                 ${cur.try.map(c => snippetHtml(c)).join('')}</div>` : ''}
             ${lvl < cur.hints.length ? `<button class="hint-btn" data-hint>💡 ${lvl ? 'Another hint' : 'Need a hint?'} <span>(${cur.hints.length - lvl} left${hidden ? ', then the code' : ''}${hintCostText()})</span></button>` : ''}
         </div>`;
-        });
     }
 
     const found = S.c.evidence.filter(f => S.evOk.has(f.id));
@@ -997,7 +996,7 @@ function evQuestionHtml(f, where, canSkip) {
     return `<div class="ev-q${S.evTip[f.id] ? ' tried' : ''}${S.evWrong === f.id ? ' wrong' : ''}">
         <label for="${where}-${f.id}">${f.bonus ? '⭐ BONUS: ' : ''}${cleanLabel(f)}</label>
         <span class="ev-q-row">
-            <input id="${where}-${f.id}" data-ev-input="${f.id}" placeholder="${escapeHtml(f.ph || '')}" autocomplete="off" spellcheck="false">
+            <input id="${where}-${f.id}" data-ev-input="${f.id}" value="${escapeHtml(S.evDraft[f.id] ?? '')}" placeholder="${escapeHtml(f.ph || '')}" autocomplete="off" spellcheck="false">
             <button class="tb-btn run" data-ev-save="${f.id}">✔ Check</button>
             ${canSkip ? `<button class="tb-btn" data-ev-skip="${f.id}" title="Bonus questions are optional">Skip</button>` : ''}
         </span>
@@ -1013,18 +1012,16 @@ function evidenceAskHtml(cur, fields) {
     </div>`;
 }
 
-// Redraw a panel's evidence questions without losing anything half-typed
-function keepTyped(panel, draw) {
-    const typed = {};
-    panel.querySelectorAll('[data-ev-input]').forEach(x => { typed[x.id] = x.value; });
-    draw();
-    Object.entries(typed).forEach(([id, v]) => { const x = document.getElementById(id); if (x) x.value = v; });
-}
-
-// Check an answer typed into an objective card or the Bonus tab
+// Check an answer typed into an objective card or the Bonus tab. Every answer typed on the
+// card is checked, not only the one whose button was pressed, so a student who fills in
+// both boxes and presses one ✔ Check doesn't lose the other
 function saveEvidence(input) {
     const panel = input.closest('[data-panel]');
-    const res = submitAnswer(input.dataset.evInput, input.value);
+    const boxes = [input, ...[...input.closest('.ev-ask').querySelectorAll('[data-ev-input]')]
+        .filter(x => x !== input && x.value.trim())];
+    const answers = boxes.map(x => [x.dataset.evInput, x.value]);
+    const results = answers.map(([id, v]) => submitAnswer(id, v));
+    const res = results.includes('ok') ? 'ok' : results[0];
     if (res === 'ok' && panel.dataset.panel === 'bonus') toast('⭐ Correct! Bonus XP earned');
     if (res === 'ok' && S.celebrate) $('#mission [data-continue]')?.focus();
     else if (res !== 'empty') panel.querySelector('[data-ev-input]')?.focus();
@@ -1102,17 +1099,15 @@ function printRef(name) {
 function renderBonus() {
     const b = S.c.bonus || [], qs = S.c.evidence.filter(f => f.bonus);
     $('#tab-bonus').hidden = !b.length && !qs.length;
-    keepTyped($('#bonus'), () => {
-        $('#bonus').innerHTML = (qs.length ? `<div class="ev-ask">
-            <div class="eyebrow">⭐ BONUS QUESTIONS</div>
-            <p class="small">Each right answer adds 10% XP, even after the case is closed.</p>
-            ${qs.map(f => S.evOk.has(f.id)
-                ? `<div class="ev-q done">✔ ${cleanLabel(f)} <b>${escapeHtml(S.evAns[f.id])}</b></div>`
-                : evQuestionHtml(f, 'bnin', false)).join('')}
-        </div>` : '') +
-        b.map((x, i) => `<div class="bonus-item"><b>${i + 1}. ${x.title}</b> ${x.text}
-            ${x.code ? snippetHtml(x.code) : ''}</div>`).join('');
-    });
+    $('#bonus').innerHTML = (qs.length ? `<div class="ev-ask">
+        <div class="eyebrow">⭐ BONUS QUESTIONS</div>
+        <p class="small">Each right answer adds 10% XP, even after the case is closed.</p>
+        ${qs.map(f => S.evOk.has(f.id)
+            ? `<div class="ev-q done">✔ ${cleanLabel(f)} <b>${escapeHtml(S.evAns[f.id])}</b></div>`
+            : evQuestionHtml(f, 'bnin', false)).join('')}
+    </div>` : '') +
+    b.map((x, i) => `<div class="bonus-item"><b>${i + 1}. ${x.title}</b> ${x.text}
+        ${x.code ? snippetHtml(x.code) : ''}</div>`).join('');
     highlightCode($('#bonus'));
 }
 
@@ -1463,6 +1458,10 @@ function briefingDone() {
 $('#briefing-go').addEventListener('click', briefingDone);
 document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.dataset?.evInput && S) saveEvidence(e.target);
+});
+// Remember half-typed answers, so redrawing a panel (e.g. the "Correct!" card) doesn't lose them
+document.addEventListener('input', e => {
+    if (e.target.dataset?.evInput && S) S.evDraft[e.target.dataset.evInput] = e.target.value;
 });
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && tour) endTour();
