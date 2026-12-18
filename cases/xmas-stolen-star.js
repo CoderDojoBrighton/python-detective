@@ -66,10 +66,9 @@ CASES.push({
     ],
     starter: [
         '# Christmas special: The Stolen Star',
-        '# Start by reading your case file.',
+        '# open() opens a file so Python can read what is inside.',
+        '# Type the grey code below to read your case file.',
         '',
-        'with open("case_file.txt") as f:',
-        '    print(f.read())',
         ''
     ].join('\n'),
     files: {
@@ -103,38 +102,52 @@ CASES.push({
         [`${WORK}/shopping_list.txt`]: 'More glitter\nMore tea for the elves\nA lock for the workshop door (!!!)\n'
     },
 
+    // "What does each line do?" for lines the general explanations don't cover well
+    explain: {
+        'print(os.listdir("workshop"))': 'Gets a list of the names of everything inside the <code>workshop</code> folder, and shows it.',
+        'rota = file.read().splitlines()': 'Reads the whole rota, then <code>.splitlines()</code> chops it up into a <b>list</b> with one line in each item. Each line is one elf\'s name, so <code>rota</code> is a list of the elves on duty.',
+        'name = line[7:20].strip()': 'Cuts out characters 7 to 19 of the line, which is where the elf\'s name sits on the sign-out sheet, and <code>.strip()</code> removes the spaces around it. The name is kept in a variable called <code>name</code>.',
+        'secret = secret + line[0]': 'Takes the first letter of this line (<code>line[0]</code>, because Python counts from 0) and adds it to the end of <code>secret</code>. Each time round the loop, <code>secret</code> gets one letter longer.',
+        'total = total + int(line.split("took: ")[1].split()[0])': 'Splits the line at <code>"took: "</code> and keeps the part after it, like <code>"40 candy canes"</code>. <code>.split()[0]</code> keeps its first word, <code>"40"</code>, and <code>int()</code> turns that text into a number so it can be added to <code>total</code>.',
+        'file.write(line + "\\n")': 'Writes this line of the card into the file. <code>"\\n"</code> is a "new line" character, so each line of the card goes on a line of its own.',
+        'print("".join(line[0] for line in card))': 'Takes the first letter of every line in <code>card</code> and joins them together with nothing in between, then shows the secret word.'
+    },
+
     missions: [
         {
-            id: 'brief', title: 'Read your case file', tutorial: true,
-            story: 'Head Elf Noelle has left you a case file. The starting code already opens it: press <b>▶ Run</b>.',
-            task: 'Run the code to read <code>case_file.txt</code>.',
+            id: 'brief', title: 'Read your case file',
+            story: 'Head Elf Noelle has left you a case file called <code>case_file.txt</code>. <code>with open("case_file.txt") as file:</code> opens it and calls it <code>file</code>, and <code>file.read()</code> reads everything inside.',
+            task: 'Type the three lines below into your code, then press <kbd>▶ Run</kbd>. They open <code>case_file.txt</code> and print what it says.<br><br>Watch the spaces: only the middle line has 4 spaces in front.',
             tools: ['open', 'print'],
-            hints: ['Just press the green <b>▶ Run</b> button (or Ctrl+Enter).'],
-            try: ['with open("case_file.txt") as f:\n    print(f.read())'],
+            hints: [
+                'The file name goes in quotes inside <code>open()</code>, and the <code>with</code> line ends with a colon.',
+                'Lines inside the <code>with</code> need 4 spaces in front. The <code>print</code> goes after, with no spaces.'
+            ],
+            typeIt: 'with open("case_file.txt") as file:\n    text = file.read()\nprint(text)',
             learn: '<code>open()</code> opens a file and <code>f.read()</code> reads all of it as one string. <code>with</code> closes the file again for you.',
             done: e => printed(e, 'THE STAR IS GONE')
         },
         {
-            id: 'look', title: 'Search the workshop', tutorial: true,
-            story: 'Noelle says the clues are in the <code>workshop</code> folder. Let\'s see what\'s in there.',
-            task: 'List the files in the <code>workshop</code> folder.',
+            id: 'look', title: 'Search the workshop',
+            story: 'Noelle says the clues are in the <code>workshop</code> folder. Let\'s see what\'s in there.<br><br><code>import os</code> gives you Python\'s tools for files and folders, and <code>os.listdir()</code> lists what\'s inside a folder.',
+            task: 'Type the two lines below at the bottom of your code, then press <kbd>▶ Run</kbd>. They list the files in the <code>workshop</code> folder.',
             tools: ['os'],
-            hints: ['<code>os.listdir("workshop")</code> gives you a list of the file names in a folder. Don\'t forget <code>import os</code>!'],
-            try: ['import os\nprint(os.listdir("workshop"))'],
+            hints: ['The folder name goes in quotes inside <code>os.listdir()</code>, and the whole thing goes inside <code>print()</code>.'],
+            typeIt: 'import os\nprint(os.listdir("workshop"))',
             learn: '<code>os.listdir()</code> lists what\'s inside a folder. It\'s Python\'s version of looking around a room.',
             done: e => listed(e, WORK)
         },
         {
             id: 'star', title: 'Who took the star?',
             story: 'The sign-out sheet is long, and most of it is candy canes and crackers. We only want the lines about the <b>star</b>. But careful: elves write in CAPITALS when they\'re excited!',
-            task: 'Read <code>workshop/sign_out.txt</code> and print only the lines with <b>star</b> in them, in capitals or not.',
+            task: 'Type the lines below at the bottom of your code, then press <kbd>▶ Run</kbd>. They read <code>workshop/sign_out.txt</code> and print only the lines with <b>star</b> in them, in capitals or not.<br><br>Each line inside goes 4 more spaces in than the one above it.',
             tools: ['for', 'in', 'strings'],
             hints: [
-                'Loop over the file one line at a time: <code>for line in f:</code>',
-                '<code>"star" in line</code> only finds lower-case "star". Make the line lower-case first: <code>"star" in line.lower()</code>',
-                'Use <code>print(line.strip())</code> to print each matching line without an extra blank line.'
+                '<code>for line in file:</code> goes through the file one line at a time.',
+                '<code>"star" in line</code> would only find lower-case "star". <code>line.lower()</code> makes the line lower-case first, so "STAR" matches too.',
+                '<code>print(line.strip())</code> prints each matching line without an extra blank line.'
             ],
-            try: ['with open("workshop/sign_out.txt") as f:\n    for line in f:\n        if "star" in line.lower():\n            print(line.strip())'],
+            typeIt: 'with open("workshop/sign_out.txt") as file:\n    for line in file:\n        if "star" in line.lower():\n            print(line.strip())',
             learn: '<code>.lower()</code> makes a copy of the text in small letters, so "STAR", "Star" and "star" all match. Did you spot that <code>in</code> also found "star" hiding <i>inside</i> another word? Searching for text finds it anywhere!',
             clue: 'One line is about the Golden Star. Who took it, and when?',
             evidence: ['who', 'time'],
@@ -143,14 +156,14 @@ CASES.push({
         {
             id: 'rota', title: 'Is that a real elf?',
             story: 'Noelle doesn\'t remember an elf with that name. The rota lists every elf on duty this week, one per line.',
-            task: 'Read <code>workshop/elf_rota.txt</code> into a list of names. Then go through the sign-out sheet and print the name of anyone who is <b>not</b> on the rota.',
+            task: 'Type the lines below at the bottom of your code, then press <kbd>▶ Run</kbd>. They read the rota into a list of names, then go through the sign-out sheet and print the name of anyone who is <b>not</b> on the rota.',
             tools: ['lists', 'in', 'split'],
             hints: [
-                '<code>f.read().splitlines()</code> turns a file into a list of lines, without the newlines.',
+                '<code>file.read().splitlines()</code> turns a file into a list of lines, without the newlines.',
                 'On the sign-out sheet the name is between the time and "took:". <code>line[7:20].strip()</code> cuts it out.',
                 '<code>if name not in rota:</code> is True when the name isn\'t in the list.'
             ],
-            try: ['with open("workshop/elf_rota.txt") as f:\n    rota = f.read().splitlines()\n\nwith open("workshop/sign_out.txt") as f:\n    for line in f:\n        name = line[7:20].strip()\n        if name not in rota:\n            print(name)'],
+            typeIt: 'with open("workshop/elf_rota.txt") as file:\n    rota = file.read().splitlines()\nwith open("workshop/sign_out.txt") as file:\n    for line in file:\n        name = line[7:20].strip()\n        if name not in rota:\n            print(name)',
             learn: '<code>not in</code> checks that something is <b>missing</b> from a list. Fun fact: <i>Pica pica</i> is the scientific name for a <b>magpie</b>! 🐦',
             clue: 'Someone on the sign-out sheet isn\'t on the rota at all...',
             evidence: ['real'],
@@ -159,13 +172,13 @@ CASES.push({
         {
             id: 'card', title: 'The secret in the card',
             story: 'The thief dropped a Christmas card. It looks like a silly poem... but the Magpie loves hiding messages. Try reading the <b>first letter</b> of every line.',
-            task: 'Read <code>workshop/card.txt</code> and print the first letter of each line, all joined together.',
+            task: 'Type the lines below at the bottom of your code, then press <kbd>▶ Run</kbd>. They read <code>workshop/card.txt</code> and print the first letter of each line, all joined together.',
             tools: ['strings', 'join', 'for'],
             hints: [
                 '<code>line[0]</code> is the first character of a line.',
-                'Start with <code>secret = ""</code> and add each first letter: <code>secret = secret + line[0]</code>. Print <code>secret</code> at the end.'
+                '<code>secret = ""</code> starts with an empty string, and <code>secret = secret + line[0]</code> adds each first letter on the end. The <code>print</code> has no spaces in front, so it runs once, after the loop.'
             ],
-            try: ['secret = ""\nwith open("workshop/card.txt") as f:\n    for line in f:\n        secret = secret + line[0]\nprint(secret)'],
+            typeIt: 'secret = ""\nwith open("workshop/card.txt") as file:\n    for line in file:\n        secret = secret + line[0]\nprint(secret)',
             learn: 'A message hidden in the first letters of each line is called an <b>acrostic</b>. <code>line[0]</code> picks the first character: counting starts at 0!',
             clue: 'The first letters spell out where the star is hidden.',
             evidence: ['where'],
@@ -204,7 +217,7 @@ CASES.push({
           code: 'total = 0\nwith open("workshop/sign_out.txt") as f:\n    for line in f:\n        if "candy canes" in line:\n            total = total + int(line.split("took: ")[1].split()[0])\nprint(total)' },
         { title: 'Busiest elf.', text: 'Which elf signed things out the most times? Count the names with a dictionary.' },
         { title: 'Write your own card.', text: 'Write a Christmas card to a friend whose first letters spell a secret word, and save it to a file.',
-          code: 'card = ["Merry Christmas!", "Every elf says hi.", "Run to the tree!", "Ready for presents?", "Yum, mince pies!"]\nwith open("my_card.txt", "w") as f:\n    for line in card:\n        f.write(line + "\\n")\nprint("".join(line[0] for line in card))' }
+          code: 'card = ["Merry Christmas!", "Every elf says hi.", "Run to the tree!", "Ready for presents?", "Yum, mince pies!"]\nwith open("my_card.txt", "w") as file:\n    for line in card:\n        file.write(line + "\\n")\nprint("".join(line[0] for line in card))' }
     ]
 });
 })();
